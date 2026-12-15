@@ -1,6 +1,6 @@
 # Secure Password Generator
 
-A lightweight, single-file Python script that generates strong random passwords with Python's built-in \`secrets\` module (cryptographically secure randomness).
+A lightweight, single-file Python script that generates strong random passwords with Python's built-in `secrets` module (cryptographically secure randomness).
 
 Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
@@ -8,7 +8,7 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 - Customizable password length
 - Optional uppercase letters, digits and special characters
-- Uses \`secrets.choice\` instead of the \`random\` module, so passwords are suitable for real use
+- Uses `secrets.choice` instead of the `random` module, so passwords are suitable for real use
 - No dependencies beyond the Python standard library
 
 ## Requirements
@@ -17,38 +17,38 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ## Usage
 
-1. Download \`secure_password_generator.py\`.
+1. Download `secure_password_generator.py`.
 2. Open a terminal in the folder that contains the script.
 3. Run it:
 
-   \`\`\`bash
+   ```bash
    python secure_password_generator.py
-   \`\`\`
+   ```
 
    Example output:
 
-   \`\`\`text
+   ```text
    Generated secure password: g7#Kp2!vQx9@Lm4T
-   \`\`\`
+   ```
 
 ## Customization
 
-Edit the values at the bottom of \`secure_password_generator.py\`:
+Edit the values at the bottom of `secure_password_generator.py`:
 
 | Variable | Meaning | Default |
 |---|---|---|
-| \`password_length\` | Length of the generated password | \`16\` |
-| \`include_uppercase\` | Include uppercase letters | \`True\` |
-| \`include_numbers\` | Include digits | \`True\` |
-| \`include_special_chars\` | Include punctuation | \`True\` |
+| `password_length` | Length of the generated password | `16` |
+| `include_uppercase` | Include uppercase letters | `True` |
+| `include_numbers` | Include digits | `True` |
+| `include_special_chars` | Include punctuation | `True` |
 
 Or import the function in your own code:
 
-\`\`\`python
+```python
 from secure_password_generator import generate_secure_password
 
 print(generate_secure_password(24))
-\`\`\`
+```
 
 ## License
 
