@@ -11,10 +11,13 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 - **Strong by construction:** uses `secrets.choice` / `secrets.SystemRandom` instead of the `random` module.
 - **Guaranteed character classes:** every enabled class (lowercase, uppercase, digits, symbols) appears at least once in the password.
 - **Strength meter:** shows entropy in bits, a 5-dot rating and an estimated offline crack time (10 billion guesses/second).
-- **Passphrase mode:** builds memorable passphrases from a built-in 655-word list (~9.4 bits per word) with an optional number.
+- **Passphrase mode:** builds memorable passphrases from the EFF large Diceware wordlist (7,776 words, ~12.9 bits per word) with an optional number, so 6 words + number land around 84 bits.
 - **Password health check:** rate an existing password with `--check` and get improvement tips.
 - **Batch generation**, `--json` output and `--copy` to the clipboard (Windows, macOS, Linux).
 - **`--no-ambiguous`** removes look-alike characters such as `I`, `l`, `1`, `O`, `0`.
+- **Policy profiles:** `--profile nist`, `--profile ad` and `--profile pin` set a sensible length and character-class policy in one flag.
+- **Desktop GUI:** `password_gui.py` wraps the same library in a small tkinter window (standard library only).
+- **Tested:** unit tests and a CI workflow run on every push.
 - **Importable API:** `generate_secure_password()` keeps its original four arguments.
 - **Zero dependencies:** Python standard library only.
 
@@ -34,7 +37,12 @@ python secure_password_generator.py -l 24 -c 5
 # Copy the generated password to the clipboard
 python secure_password_generator.py -l 20 --copy
 
-# Memorable passphrase (6 words + number)
+# Policy presets
+python secure_password_generator.py --profile nist
+python secure_password_generator.py --profile ad
+python secure_password_generator.py --profile pin
+
+# Memorable passphrase (6 words from the EFF list + number, ~84 bits)
 python secure_password_generator.py --passphrase 6
 
 # Rate an existing password
@@ -59,17 +67,37 @@ Example output:
 
 | Option | What it does |
 |---|---|
-| `-l, --length N` | Password length (default `16`) |
+| `-l, --length N` | Password length (default `16`; `14` for `--profile ad`, `12` for `--profile pin`) |
+| `--profile {nist,ad,pin}` | Policy preset: `nist` = 16 chars all classes, `ad` = 14 chars all classes, `pin` = 12 lowercase + digits |
 | `-c, --count N` | Generate N passwords (default `1`) |
 | `--no-uppercase` / `--no-numbers` / `--no-symbols` | Leave a character class out |
 | `--no-ambiguous` | Leave out look-alike characters (`Il1O0o|`) |
 | `-p, --passphrase [WORDS]` | Word passphrase instead of a random string (default 5 words) |
 | `--separator S` | Word separator for passphrase mode (default `-`) |
 | `--check PASSWORD` | Rate an existing password and exit |
-| `--json` | Print JSON (`mode`, `passwords`, `bits`, `label`, `crack_time`, `copied`) |
+| `--json` | Print JSON (`mode`, `profile`, `passwords`, `bits`, `label`, `crack_time`, `copied`) |
 | `--copy` | Copy the first generated password to the clipboard |
 | `--no-color` | Disable ANSI colours |
 | `-q, --quiet` | Print only the password(s) |
+
+## Desktop GUI
+
+No terminal needed:
+
+```bash
+python password_gui.py
+```
+
+Set the length and count, tick the character classes (or switch to a word passphrase), press **Generate** and use **Copy first** to put the first password on the clipboard. The window shows the same strength rating and crack-time estimate as the CLI.
+
+## Tests
+
+```bash
+python -m pip install pytest
+python -m pytest -q      # or: python -m unittest discover -s tests
+```
+
+The suite covers the EFF wordlist, guaranteed character classes, ambiguous-character exclusion, passphrase entropy, the CLI JSON output and the policy profiles. CI runs it on Python 3.10, 3.12 and 3.13.
 
 ## Use it in your own Python code
 
@@ -85,7 +113,7 @@ print(rate_password('hunter2'))                      # {'label': 'Weak', 'bits':
 ## Notes on strength
 
 - Random passwords: entropy = length x log2(pool size). With all classes, a 16-character password is about 104 bits.
-- Passphrases: each word from the built-in list adds about 9.4 bits; 6 words + number is roughly 63 bits.
+- Passphrases: each word from the EFF large wordlist adds about 12.9 bits; 6 words + number is roughly 84 bits. If `eff_large_wordlist.py` is missing, the script falls back to a smaller 655-word list (~9.4 bits per word).
 - The crack-time estimate assumes an offline attacker with 10 billion guesses per second against a fast hash, and is for guidance only.
 
 ## License

@@ -2,8 +2,9 @@
 """Secure Password Generator — a single-file, dependency-free password toolkit.
 
 Generates cryptographically secure passwords (Python's secrets module),
-supports passphrase mode, rates password strength, and can copy results to
-the clipboard.  Importable too:
+supports passphrase mode backed by the EFF large Diceware wordlist (7,776
+words), rates password strength, and can copy results to the clipboard.
+Importable too:
 
     from secure_password_generator import generate_secure_password
     print(generate_secure_password(24))
@@ -24,8 +25,8 @@ DIGITS = string.digits
 SYMBOLS = "!@#$%^&*()-_=+[]{};:,.?"
 AMBIGUOUS = "Il1O0o|"
 
-# Easy-to-spell word list for passphrase mode (used with secrets.choice).
-WORDS = """able acid acre aged also area army away baby back ball band bank base bath bear beat
+# Small fallback word list, only used when eff_large_wordlist.py is not alongside this file.
+_FALLBACK_WORDS = """able acid acre aged also area army away baby back ball band bank base bath bear beat
 bell belt bend bent bike bill bird blow blue boat body boil bold bomb bond bone book boom boot
 born boss both bowl bulk burn bush busy cafe cage cake calm came camp cape card care cart case
 cash cast cave cell chat chef chin chip city clad clay clip club clue coal coat code coin cold
@@ -60,8 +61,19 @@ tree trim trip true tube tune turn twin type unit upon urge used user vein very 
 void vote wage wait wake walk wall want warm warn wash wave weak wear weed week well went were
 west what when whom wide wife wild will wind wine wing wire wise wish with woke wolf wood wool
 word wore work worm wrap yard yarn year zero zone zoom""".split()
-WORDS = sorted(set(WORDS))
-BITS_PER_WORD = math.log2(len(WORDS))  # 655 words => ~9.35 bits per word
+
+try:
+    from eff_large_wordlist import EFF_WORDS as _EFF_WORDS
+except Exception:  # pragma: no cover - the fallback list keeps the script working on its own
+    _EFF_WORDS = ()
+
+if len(_EFF_WORDS) >= 4096:
+    WORDS = sorted(set(w.lower() for w in _EFF_WORDS))
+    WORDLIST_SOURCE = "EFF large Diceware wordlist (7,776 words)"
+else:
+    WORDS = sorted(set(_FALLBACK_WORDS))
+    WORDLIST_SOURCE = "built-in fallback list (%d words)" % len(WORDS)
+BITS_PER_WORD = math.log2(len(WORDS))  # EFF large list => ~12.9 bits per word
 
 
 def build_pool(include_uppercase=True, include_numbers=True, include_special_chars=True,
@@ -110,7 +122,7 @@ def generate_secure_password(length=16, include_uppercase=True, include_numbers=
 
 
 def generate_passphrase(words=5, separator="-", capitalize=True, add_number=True):
-    """Generate a passphrase from the built-in 655-word list (~9.35 bits per word)."""
+    """Generate a passphrase from the EFF large wordlist (~12.9 bits per word)."""
     if words < 3:
         raise ValueError("words must be at least 3")
     picked = [secrets.choice(WORDS) for _ in range(words)]
@@ -120,6 +132,14 @@ def generate_passphrase(words=5, separator="-", capitalize=True, add_number=True
     if add_number:
         phrase += separator + str(secrets.randbelow(100))
     return phrase
+
+
+def passphrase_entropy_bits(words, add_number=True):
+    """Entropy of a generated passphrase: words * log2(wordlist size) (+ number)."""
+    bits = BITS_PER_WORD * words
+    if add_number:
+        bits += math.log2(100)
+    return bits
 
 
 def entropy_bits(length, pool_size):
@@ -227,8 +247,10 @@ def build_parser():
     p = argparse.ArgumentParser(
         prog="secure_password_generator.py",
         description="Generate strong random passwords or passphrases, rate their strength and copy them to the clipboard.",
-        epilog="Examples:\n  python secure_password_generator.py\n  python secure_password_generator.py -l 24 -c 5 --copy\n  python secure_password_generator.py --passphrase 6\n  python secure_password_generator.py --check 'MyOldPassword1!'")
-    p.add_argument("-l", "--length", type=int, default=16, help="password length (default 16)")
+        epilog="Examples:\n  python secure_password_generator.py\n  python secure_password_generator.py -l 24 -c 5 --copy\n  python secure_password_generator.py --passphrase 6\n  python secure_password_generator.py --profile ad\n  python secure_password_generator.py --check 'MyOldPassword1!'")
+    p.add_argument("-l", "--length", type=int, default=None, help="password length (default 16; 14 for --profile ad, 12 for --profile pin)")
+    p.add_argument("--profile", choices=["nist", "ad", "pin"],
+                   help="policy preset: nist (16 chars, all classes), ad (14 chars, all classes), pin (12 chars, lowercase + digits)")
     p.add_argument("-c", "--count", type=int, default=1, help="how many passwords to generate (default 1)")
     p.add_argument("--no-uppercase", action="store_true", help="exclude uppercase letters")
     p.add_argument("--no-numbers", action="store_true", help="exclude digits")
@@ -243,6 +265,22 @@ def build_parser():
     p.add_argument("--no-color", action="store_true", help="disable ANSI colours")
     p.add_argument("-q", "--quiet", action="store_true", help="print only the password(s)")
     return p
+
+
+def resolve_profile(args):
+    """Merge a --profile preset with explicit CLI flags."""
+    presets = {
+        "nist": {"length": 16, "no_uppercase": False, "no_numbers": False, "no_symbols": False},
+        "ad": {"length": 14, "no_uppercase": False, "no_numbers": False, "no_symbols": False},
+        "pin": {"length": 12, "no_uppercase": True, "no_numbers": False, "no_symbols": True},
+    }
+    preset = presets.get(args.profile or "", {"length": 16, "no_uppercase": False, "no_numbers": False, "no_symbols": False})
+    return {
+        "length": args.length if args.length is not None else preset["length"],
+        "no_uppercase": preset["no_uppercase"] or args.no_uppercase,
+        "no_numbers": preset["no_numbers"] or args.no_numbers,
+        "no_symbols": preset["no_symbols"] or args.no_symbols,
+    }
 
 
 def main(argv=None):
@@ -270,24 +308,26 @@ def main(argv=None):
 
     outputs = []
     if args.passphrase is not None:
-        pool_bits = BITS_PER_WORD * args.passphrase + math.log2(100)
+        pool_bits = passphrase_entropy_bits(args.passphrase)
         for _ in range(args.count):
             outputs.append(generate_passphrase(args.passphrase, args.separator))
         mode = "passphrase"
     else:
-        pool = build_pool(not args.no_uppercase, not args.no_numbers, not args.no_symbols, args.no_ambiguous)
-        pool_bits = entropy_bits(args.length, len(pool))
+        cfg = resolve_profile(args)
+        pool = build_pool(not cfg["no_uppercase"], not cfg["no_numbers"], not cfg["no_symbols"], args.no_ambiguous)
+        pool_bits = entropy_bits(cfg["length"], len(pool))
         for _ in range(args.count):
-            outputs.append(generate_secure_password(args.length, not args.no_uppercase, not args.no_numbers,
-                                                    not args.no_symbols, args.no_ambiguous))
+            outputs.append(generate_secure_password(cfg["length"], not cfg["no_uppercase"], not cfg["no_numbers"],
+                                                    not cfg["no_symbols"], args.no_ambiguous))
         mode = "password"
 
     copied = _copy_to_clipboard(outputs[0]) if args.copy else False
 
     if args.json:
         label, stars = strength_label(pool_bits)
-        print(json.dumps({"mode": mode, "passwords": outputs, "count": len(outputs), "bits": round(pool_bits, 1),
-                          "label": label, "stars": stars, "crack_time": crack_time_text(pool_bits), "copied": copied}, indent=2))
+        print(json.dumps({"mode": mode, "profile": args.profile, "passwords": outputs, "count": len(outputs),
+                          "bits": round(pool_bits, 1), "label": label, "stars": stars,
+                          "crack_time": crack_time_text(pool_bits), "copied": copied}, indent=2))
         return 0
 
     if args.quiet:
