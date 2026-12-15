@@ -4,6 +4,8 @@ A lightweight, single-file, dependency-free Python toolkit that generates strong
 
 Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
+![Secure Password Generator running in a terminal](screenshot.png)
+
 ## Features
 
 - **Strong by construction:** uses `secrets.choice` / `secrets.SystemRandom` instead of the `random` module.
