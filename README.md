@@ -1,43 +1,58 @@
 # Secure Password Generator
 
-The Secure Password Generator is a lightweight, single-file Python script designed to create strong, random passwords that are resistant to brute-force attacks. It is a simple and effective tool for enhancing cybersecurity by promoting the use of secure passwords.
+A lightweight, single-file Python script that generates strong random passwords with Python's built-in \`secrets\` module (cryptographically secure randomness).
 
-Created by Joe Shenouda (www.shenouda.nl)
+Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ## Features
 
 - Customizable password length
-- Options to include uppercase letters, numbers, and special characters
-- Uses Python's `secrets` module for generating cryptographically secure random passwords
+- Optional uppercase letters, digits and special characters
+- Uses \`secrets.choice\` instead of the \`random\` module, so passwords are suitable for real use
+- No dependencies beyond the Python standard library
 
 ## Requirements
 
-- Python 3.6 or higher
+- Python 3.6 or newer
 
 ## Usage
 
-1. Download the `secure_password_generator.py` script.
-2. Open your terminal or command prompt.
-3. Navigate to the directory containing the script.
-4. Run the following command to generate a secure password with the default settings:
+1. Download \`secure_password_generator.py\`.
+2. Open a terminal in the folder that contains the script.
+3. Run it:
 
+   \`\`\`bash
+   python secure_password_generator.py
+   \`\`\`
 
-python secure_password_generator.py
+   Example output:
+
+   \`\`\`text
+   Generated secure password: g7#Kp2!vQx9@Lm4T
+   \`\`\`
 
 ## Customization
 
-You can customize the password requirements by modifying the following values in the `secure_password_generator.py` script:
+Edit the values at the bottom of \`secure_password_generator.py\`:
 
-- `password_length`: Desired length of the generated password (default: 16)
-- `include_uppercase`: Include uppercase letters in the password (default: True)
-- `include_numbers`: Include numbers in the password (default: True)
-- `include_special_chars`: Include special characters in the password (default: True)
+| Variable | Meaning | Default |
+|---|---|---|
+| \`password_length\` | Length of the generated password | \`16\` |
+| \`include_uppercase\` | Include uppercase letters | \`True\` |
+| \`include_numbers\` | Include digits | \`True\` |
+| \`include_special_chars\` | Include punctuation | \`True\` |
 
-After modifying these values, save the script and run it as described in the "Usage" section.
+Or import the function in your own code:
+
+\`\`\`python
+from secure_password_generator import generate_secure_password
+
+print(generate_secure_password(24))
+\`\`\`
 
 ## License
 
-This project is released under the [MIT License](https://opensource.org/licenses/MIT).
+MIT. See the [LICENSE](LICENSE) file.
 
 ## Support
 
@@ -45,6 +60,4 @@ If you would like to support this project, you can make a donation through PayPa
 
 [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-blue)](https://www.paypal.com/donate/?business=P9L4Y9YQYEW3Y&no_recurring=0&currency_code=EUR)
 
-Don't forget to give this repo a ✨ STAR!
-
-
+Don't forget to give this repo a star!
