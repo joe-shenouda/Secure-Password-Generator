@@ -1,15 +1,20 @@
 # Secure Password Generator
 
-A lightweight, single-file Python script that generates strong random passwords with Python's built-in `secrets` module (cryptographically secure randomness).
+A lightweight, single-file, dependency-free Python toolkit that generates strong random passwords with Python's built-in `secrets` module, rates password strength and can copy results to your clipboard.
 
 Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ## Features
 
-- Customizable password length
-- Optional uppercase letters, digits and special characters
-- Uses `secrets.choice` instead of the `random` module, so passwords are suitable for real use
-- No dependencies beyond the Python standard library
+- **Strong by construction:** uses `secrets.choice` / `secrets.SystemRandom` instead of the `random` module.
+- **Guaranteed character classes:** every enabled class (lowercase, uppercase, digits, symbols) appears at least once in the password.
+- **Strength meter:** shows entropy in bits, a 5-dot rating and an estimated offline crack time (10 billion guesses/second).
+- **Passphrase mode:** builds memorable passphrases from a built-in 655-word list (~9.4 bits per word) with an optional number.
+- **Password health check:** rate an existing password with `--check` and get improvement tips.
+- **Batch generation**, `--json` output and `--copy` to the clipboard (Windows, macOS, Linux).
+- **`--no-ambiguous`** removes look-alike characters such as `I`, `l`, `1`, `O`, `0`.
+- **Importable API:** `generate_secure_password()` keeps its original four arguments.
+- **Zero dependencies:** Python standard library only.
 
 ## Requirements
 
@@ -17,38 +22,69 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ## Usage
 
-1. Download `secure_password_generator.py`.
-2. Open a terminal in the folder that contains the script.
-3. Run it:
+```bash
+# Default: one 16-character password with a strength rating
+python secure_password_generator.py
 
-   ```bash
-   python secure_password_generator.py
-   ```
+# A 24-character password, five of them
+python secure_password_generator.py -l 24 -c 5
 
-   Example output:
+# Copy the generated password to the clipboard
+python secure_password_generator.py -l 20 --copy
 
-   ```text
-   Generated secure password: g7#Kp2!vQx9@Lm4T
-   ```
+# Memorable passphrase (6 words + number)
+python secure_password_generator.py --passphrase 6
 
-## Customization
+# Rate an existing password
+python secure_password_generator.py --check 'MyOldPassword1!'
 
-Edit the values at the bottom of `secure_password_generator.py`:
+# Machine-readable output / script-friendly
+python secure_password_generator.py -l 32 --json
+python secure_password_generator.py -l 32 -q
+```
 
-| Variable | Meaning | Default |
-|---|---|---|
-| `password_length` | Length of the generated password | `16` |
-| `include_uppercase` | Include uppercase letters | `True` |
-| `include_numbers` | Include digits | `True` |
-| `include_special_chars` | Include punctuation | `True` |
+Example output:
 
-Or import the function in your own code:
+```text
+  Secure Password Generator
+  ──────────────────────────────────────────────
+  Password   : 3sAHv_x;-kbxHzaT
+  Strength   : Very strong  ████░  (103 bits)
+  Crack time : ~centuries  (offline attack at 10 billion guesses/second)
+```
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `-l, --length N` | Password length (default `16`) |
+| `-c, --count N` | Generate N passwords (default `1`) |
+| `--no-uppercase` / `--no-numbers` / `--no-symbols` | Leave a character class out |
+| `--no-ambiguous` | Leave out look-alike characters (`Il1O0o|`) |
+| `-p, --passphrase [WORDS]` | Word passphrase instead of a random string (default 5 words) |
+| `--separator S` | Word separator for passphrase mode (default `-`) |
+| `--check PASSWORD` | Rate an existing password and exit |
+| `--json` | Print JSON (`mode`, `passwords`, `bits`, `label`, `crack_time`, `copied`) |
+| `--copy` | Copy the first generated password to the clipboard |
+| `--no-color` | Disable ANSI colours |
+| `-q, --quiet` | Print only the password(s) |
+
+## Use it in your own Python code
 
 ```python
-from secure_password_generator import generate_secure_password
+from secure_password_generator import generate_secure_password, generate_passphrase, rate_password
 
-print(generate_secure_password(24))
+print(generate_secure_password(24))                 # 24-character password
+print(generate_secure_password(20, include_special_chars=False))
+print(generate_passphrase(6))                        # e.g. Trip-Pain-List-Duck-Blow-Club-80
+print(rate_password('hunter2'))                      # {'label': 'Weak', 'bits': 36.2, ...}
 ```
+
+## Notes on strength
+
+- Random passwords: entropy = length x log2(pool size). With all classes, a 16-character password is about 104 bits.
+- Passphrases: each word from the built-in list adds about 9.4 bits; 6 words + number is roughly 63 bits.
+- The crack-time estimate assumes an offline attacker with 10 billion guesses per second against a fast hash, and is for guidance only.
 
 ## License
 
