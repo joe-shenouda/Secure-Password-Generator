@@ -1,5 +1,7 @@
 # Secure Password Generator
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/Secure-Password-Generator/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/Secure-Password-Generator)
+
 **Web app (PWA):** https://joe-shenouda.github.io/Secure-Password-Generator/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
