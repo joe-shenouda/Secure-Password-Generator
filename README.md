@@ -1,5 +1,7 @@
 # Secure Password Generator
 
+[![CI](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml) [![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Secure-Password-Generator/)
+
 A lightweight, single-file, dependency-free Python toolkit that generates strong random passwords with Python's built-in `secrets` module, rates password strength and can copy results to your clipboard.
 
 Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
