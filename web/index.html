@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Password Generator - Web</title>
+  <meta name="description" content="Generate strong passwords and passphrases in your browser with WebCrypto. Works offline, zero dependencies, optional k-anonymity breach check." />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="canonical" href="https://joe-shenouda.github.io/Secure-Password-Generator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Secure Password Generator - Web" />
+  <meta property="og:description" content="Strong passwords and EFF passphrases generated locally with WebCrypto. Optional HIBP k-anonymity breach check." />
+  <meta property="og:url" content="https://joe-shenouda.github.io/Secure-Password-Generator/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/joe-shenouda/Secure-Password-Generator/main/social-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <p class="eyebrow">WebCrypto &middot; offline &middot; zero dependencies</p>
+      <h1>Secure Password Generator</h1>
+      <p class="lede">Generate strong random passwords or EFF Diceware passphrases in your browser. Nothing is sent anywhere unless you enable the optional breach check.</p>
+    </header>
+
+    <section class="card" aria-label="Generator">
+      <div class="row">
+        <div class="tabs" role="tablist" aria-label="Mode">
+          <button type="button" class="tab active" id="tab-password" role="tab" aria-selected="true">Password</button>
+          <button type="button" class="tab" id="tab-passphrase" role="tab" aria-selected="false">Passphrase</button>
+        </div>
+        <div class="profiles" aria-label="Policy profiles">
+          <button type="button" class="chip" data-profile="nist">NIST</button>
+          <button type="button" class="chip" data-profile="ad">AD</button>
+          <button type="button" class="chip" data-profile="pin">PIN</button>
+        </div>
+      </div>
+
+      <div id="password-options" class="options">
+        <label class="range-label">Length: <strong id="len-val">20</strong>
+          <input type="range" id="length" min="8" max="64" value="20" />
+        </label>
+        <div class="checks">
+          <label><input type="checkbox" id="opt-lower" checked /> lowercase</label>
+          <label><input type="checkbox" id="opt-upper" checked /> uppercase</label>
+          <label><input type="checkbox" id="opt-numbers" checked /> numbers</label>
+          <label><input type="checkbox" id="opt-symbols" checked /> symbols</label>
+          <label><input type="checkbox" id="opt-ambiguous" /> avoid look-alikes (Il1O0)</label>
+        </div>
+      </div>
+
+      <div id="passphrase-options" class="options" hidden>
+        <label class="range-label">Words: <strong id="words-val">6</strong>
+          <input type="range" id="words" min="3" max="12" value="6" />
+        </label>
+        <div class="row">
+          <label>Separator
+            <select id="separator"><option value="-">-</option><option value=" ">space</option><option value=".">.</option><option value="_">_</option></select>
+          </label>
+          <label class="inline"><input type="checkbox" id="opt-number" checked /> append a number</label>
+          <label class="inline"><input type="checkbox" id="opt-capitalize" checked /> Capitalise words</label>
+        </div>
+      </div>
+
+      <div class="row actions">
+        <button type="button" id="generate" class="primary">Generate</button>
+        <button type="button" id="copy" class="ghost">Copy</button>
+      </div>
+      <output id="output" class="output" aria-live="polite"></output>
+
+      <div class="meter" aria-live="polite">
+        <div class="bar"><i id="meter-bar"></i></div>
+        <div class="meter-meta"><span id="entropy">-</span><span id="rating">-</span><span id="crack">-</span></div>
+      </div>
+
+      <div class="breach">
+        <label class="inline"><input type="checkbox" id="breach-toggle" /> Check this password against Have I Been Pwned (k-anonymity: only a 5-character SHA-1 prefix leaves your browser)</label>
+        <button type="button" id="breach-check" class="ghost" disabled>Check breach</button>
+        <p id="breach-result" class="muted" role="status">Breach check is off.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Check an existing password">
+      <h2>Rate an existing password</h2>
+      <div class="row">
+        <input type="password" id="health-input" placeholder="Type or paste a password to rate it (stays in this tab)" autocomplete="off" />
+        <button type="button" id="health-btn" class="ghost">Rate</button>
+      </div>
+      <p id="health-result" class="muted" role="status">Nothing typed yet.</p>
+    </section>
+
+    <footer>
+      <a href="https://github.com/joe-shenouda/Secure-Password-Generator">Source on GitHub</a> &middot;
+      <a href="https://joe-shenouda.github.io/">Portfolio</a> &middot;
+      Created by <a href="https://www.shenouda.nl">Joe Shenouda</a>
+    </footer>
+  </main>
+  <script src="./wordlist.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
