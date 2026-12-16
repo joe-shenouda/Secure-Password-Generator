@@ -14,6 +14,8 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ![Secure Password Generator running in a terminal](screenshot.png)
 
+![Terminal demo: python secure_password_generator.py --profile nist](terminal-demo.gif)
+
 ## Features
 
 - **Strong by construction:** uses `secrets.choice` / `secrets.SystemRandom` instead of the `random` module.
