@@ -126,6 +126,13 @@ print(rate_password('hunter2'))                      # {'label': 'Weak', 'bits':
 - Passphrases: each word from the EFF large wordlist adds about 12.9 bits; 6 words + number is roughly 84 bits. If `eff_large_wordlist.py` is missing, the script falls back to a smaller 655-word list (~9.4 bits per word).
 - The crack-time estimate assumes an offline attacker with 10 billion guesses per second against a fast hash, and is for guidance only.
 
+## Roadmap
+
+- **Web parity with the CLI:** bring the NIST, AD and PIN profiles plus `--no-ambiguous` to the PWA.
+- **Policy audit exports:** optional local CSV/JSON logs of generated password metadata for audits (nothing stored remotely).
+- **Accessibility and translations:** finish keyboard-only flows and add Dutch/German UI strings to the web app.
+- **PWA hardening:** tighten the Content Security Policy and add offline smoke tests to CI.
+
 ## License
 
 MIT. See the [LICENSE](LICENSE) file.
