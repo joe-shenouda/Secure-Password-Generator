@@ -394,6 +394,9 @@ def main(argv=None):
 
     if args.check:
         r = rate_password(args.check)
+        # Snapshot the audit metrics as plain JSON data so the report only carries
+        # derived values (length, entropy, labels), never the password itself.
+        r = json.loads(json.dumps(r))
         if args.json:
             print(json.dumps({"mode": "check", **r}, indent=2))
             return 0
