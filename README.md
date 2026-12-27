@@ -2,14 +2,13 @@
 
 Project page: [www.shenouda.nl/secure-password-generator](https://www.shenouda.nl/secure-password-generator/).
 
-
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-Secure-Password-Generator.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/Secure-Password-Generator)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml)
+[![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Secure-Password-Generator/)
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-blue)](https://www.paypal.com/donate/?business=P9L4Y9YQYEW3Y&no_recurring=0&currency_code=EUR)
 
 **Web app (PWA):** https://joe-shenouda.github.io/Secure-Password-Generator/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-[![CI](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml) [![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Secure-Password-Generator/)
 
 A lightweight, single-file, dependency-free Python toolkit that generates strong random passwords with Python's built-in `secrets` module, rates password strength and can copy results to your clipboard.
 
@@ -151,8 +150,6 @@ MIT. See the [LICENSE](LICENSE) file.
 
 ## Support
 
-If you would like to support this project, you can make a donation through PayPal:
-
-[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-blue)](https://www.paypal.com/donate/?business=P9L4Y9YQYEW3Y&no_recurring=0&currency_code=EUR)
+If you would like to support this project, you can [make a donation through PayPal](https://www.paypal.com/donate/?business=P9L4Y9YQYEW3Y&no_recurring=0&currency_code=EUR).
 
 Don't forget to give this repo a star!
