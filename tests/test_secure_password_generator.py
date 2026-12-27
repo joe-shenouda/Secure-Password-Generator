@@ -130,6 +130,55 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(parsed["project"]["dependencies"], [])
 
 
+class TokenAndAuditTests(unittest.TestCase):
+    def test_token_formats(self):
+        key, bits = spg.generate_token("apikey", 32, "sk_prod_")
+        self.assertTrue(key.startswith("sk_prod_"))
+        self.assertEqual(len(key), len("sk_prod_") + 32)
+        self.assertGreater(bits, 180)
+
+        u, ubits = spg.generate_token("uuid4")
+        self.assertRegex(u, r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+        self.assertEqual(ubits, 122.0)
+
+        rec, rbits = spg.generate_token("recovery")
+        self.assertRegex(rec, r"^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$")
+        self.assertEqual(rbits, 80.0)
+
+        pron, pbits = spg.generate_token("pronounceable")
+        self.assertRegex(pron, r"^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}-\d{2}$")
+        self.assertGreater(pbits, 50)
+
+        hx, hbits = spg.generate_token("hex", 64)
+        self.assertRegex(hx, r"^[0-9a-f]{64}$")
+        self.assertEqual(hbits, 256.0)
+
+    def test_weak_pattern_detection_and_crack_matrix(self):
+        res = spg.rate_password("P@ssw0rd2025!!!")
+        self.assertTrue(any("pattern" in p for p in res["patterns"]))
+        self.assertTrue(any("year" in p for p in res["patterns"]))
+        self.assertTrue(any("repeated" in p for p in res["patterns"]))
+        self.assertLess(res["bits"], res["raw_bits"])
+        self.assertIn("eight_gpu_rig", res["crack_matrix"])
+        self.assertIn("nation_state", res["crack_matrix"])
+
+    def test_cli_format_and_vault_csv_exports(self):
+        code, out = run_cli("--format", "apikey", "--prefix", "tok_", "-c", "2", "--export", "bitwarden")
+        self.assertEqual(code, 0)
+        lines = out.strip().splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[0].startswith("folder,favorite,type,name"))
+        self.assertIn("tok_", lines[1])
+
+        code2, out2 = run_cli("--format", "recovery", "-c", "2", "--export", "1password")
+        self.assertEqual(code2, 0)
+        self.assertTrue(out2.startswith("Title,Website,Username,Password,Notes"))
+
+        code3, out3 = run_cli("-c", "2", "--export", "keepass")
+        self.assertEqual(code3, 0)
+        self.assertTrue(out3.startswith("Account,Login Name,Password,Web Site,Comments"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

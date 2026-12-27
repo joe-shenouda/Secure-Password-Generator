@@ -1,29 +1,41 @@
 #!/usr/bin/env python3
-"""Secure Password Generator — a single-file, dependency-free password toolkit.
+"""Secure Password Generator — a single-file, dependency-free password & credential toolkit.
 
-Generates cryptographically secure passwords (Python's secrets module),
-supports passphrase mode backed by the EFF large Diceware wordlist (7,776
-words), rates password strength, and can copy results to the clipboard.
-Importable too:
-
-    from secure_password_generator import generate_secure_password
-    print(generate_secure_password(24))
+Generates cryptographically secure passwords (Python's secrets module), EFF Diceware
+passphrases (7,776 words), API keys, pronounceable passwords, recovery codes, UUIDv4,
+and 256-bit hex secrets; audits passwords with a 4-tier crack-time threat matrix and
+pattern detection; and exports bulk credentials for Bitwarden, 1Password, and KeePass.
 """
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import math
+import re
 import secrets
 import string
 import subprocess
 import sys
+import uuid
 
 LOWERCASE = string.ascii_lowercase
 UPPERCASE = string.ascii_uppercase
 DIGITS = string.digits
 SYMBOLS = "!@#$%^&*()-_=+[]{};:,.?"
 AMBIGUOUS = "Il1O0o|"
+BASE62 = LOWERCASE + UPPERCASE + DIGITS
+CROCKFORD_B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+CONSONANTS = "bcdfghjklmnpqrstvwxz"
+VOWELS = "aeiou"
+
+KEYBOARD_WALKS = (
+    "qwerty", "qwertz", "azerty", "asdfgh", "zxcvbn",
+    "123456", "234567", "345678", "456789", "098765", "987654",
+    "abcdef", "password", "welcome", "admin", "letmein", "iloveyou", "dragon"
+)
+LEET_TABLE = str.maketrans({"@": "a", "4": "a", "3": "e", "1": "i", "!": "i", "0": "o", "$": "s", "5": "s", "7": "t"})
 
 # Small fallback word list, only used when eff_large_wordlist.py is not alongside this file.
 _FALLBACK_WORDS = """able acid acre aged also area army away baby back ball band bank base bath bear beat
@@ -93,11 +105,7 @@ def build_pool(include_uppercase=True, include_numbers=True, include_special_cha
 
 def generate_secure_password(length=16, include_uppercase=True, include_numbers=True,
                              include_special_chars=True, exclude_ambiguous=False):
-    """Generate a cryptographically secure random password.
-
-    Backwards-compatible with the original script (same first four arguments).
-    Guarantees at least one character from every enabled character class.
-    """
+    """Generate a cryptographically secure random password."""
     if length < 1:
         raise ValueError("length must be at least 1")
     classes = [LOWERCASE]
@@ -134,6 +142,35 @@ def generate_passphrase(words=5, separator="-", capitalize=True, add_number=True
     return phrase
 
 
+def generate_token(fmt="apikey", length=32, prefix="sk_live_"):
+    """Generate specialized cryptographic credentials: apikey, uuid4, hex, pronounceable, recovery."""
+    fmt = (fmt or "apikey").lower()
+    if fmt == "apikey":
+        body_len = max(16, int(length))
+        body = "".join(secrets.choice(BASE62) for _ in range(body_len))
+        return f"{prefix}{body}", body_len * math.log2(len(BASE62))
+    if fmt == "uuid4":
+        return str(uuid.uuid4()), 122.0
+    if fmt == "hex":
+        nbytes = max(16, int(length) // 2)
+        return secrets.token_hex(nbytes), nbytes * 8.0
+    if fmt == "recovery":
+        groups = ["".join(secrets.choice(CROCKFORD_B32) for _ in range(4)) for _ in range(4)]
+        return "-".join(groups), 16 * 5.0
+    if fmt == "pronounceable":
+        blocks = []
+        for _ in range(4):
+            syllable = (
+                secrets.choice(CONSONANTS) + secrets.choice(VOWELS) +
+                secrets.choice(CONSONANTS) + secrets.choice(VOWELS)
+            )
+            blocks.append(syllable)
+        suffix = f"{secrets.randbelow(100):02d}"
+        bits = 8 * math.log2(len(CONSONANTS)) + 8 * math.log2(len(VOWELS)) + math.log2(100)
+        return "-".join(blocks) + "-" + suffix, bits
+    raise ValueError(f"Unsupported token format: {fmt}")
+
+
 def passphrase_entropy_bits(words, add_number=True):
     """Entropy of a generated passphrase: words * log2(wordlist size) (+ number)."""
     bits = BITS_PER_WORD * words
@@ -164,15 +201,25 @@ def _human_time(seconds):
 
 
 def crack_time_text(bits, guesses_per_second=1e10):
-    """Approximate offline brute-force time at 10 billion guesses/second."""
+    """Approximate offline brute-force time at given guesses/second."""
     if bits <= 0:
         return "instantly"
+    if bits > 120:
+        return "centuries"
     seconds = (2 ** (bits - 1)) / guesses_per_second
     if seconds > 100 * 365.25 * 86400:
         return "centuries"
-    if seconds > 1000 * 365.25 * 86400:
-        return "millions of years"
     return _human_time(seconds)
+
+
+def crack_time_matrix(bits):
+    """Return 4-tier attacker crack-time estimates."""
+    return {
+        "online_rate_limited": crack_time_text(bits, 1e2),
+        "consumer_gpu": crack_time_text(bits, 1e10),
+        "eight_gpu_rig": crack_time_text(bits, 1e12),
+        "nation_state": crack_time_text(bits, 1e14),
+    }
 
 
 def strength_label(bits):
@@ -187,8 +234,24 @@ def strength_label(bits):
     return "Weak", 1
 
 
+def detect_weak_patterns(password):
+    """Identify common predictable structures: keyboard walks, repeats, years, and l33t words."""
+    findings = []
+    low = password.lower()
+    norm = low.translate(LEET_TABLE)
+    for pat in KEYBOARD_WALKS:
+        if pat in low or pat in norm:
+            findings.append(f"contains predictable pattern '{pat}'")
+            break
+    if re.search(r"(.)\1{2,}", password):
+        findings.append("contains 3+ repeated characters")
+    if re.search(r"(?:19[5-9]\d|20[0-3]\d)", password):
+        findings.append("contains a calendar year")
+    return findings
+
+
 def rate_password(password):
-    """Estimate the strength of an existing password from its length and character sets."""
+    """Estimate the strength of an existing password from charset, length, and pattern checks."""
     charset = 0
     if any(c.islower() for c in password):
         charset += 26
@@ -198,17 +261,54 @@ def rate_password(password):
         charset += 10
     if any(not c.isalnum() for c in password):
         charset += 32
-    bits = len(password) * math.log2(charset) if charset else 0.0
+    raw_bits = len(password) * math.log2(charset) if charset else 0.0
+    patterns = detect_weak_patterns(password)
+    penalty = 20.0 * len(patterns)
+    bits = max(0.0, raw_bits - penalty)
     label, stars = strength_label(bits)
     tips = []
     if len(password) < 12:
         tips.append("use at least 12-16 characters")
     if charset < 62:
         tips.append("mix upper/lowercase, digits and symbols")
-    if len(set(password)) <= len(password) / 3:
+    if len(password) > 0 and len(set(password)) <= len(password) / 3:
         tips.append("avoid repeated characters and common patterns")
-    return {"length": len(password), "charset_space": charset, "bits": round(bits, 1), "label": label,
-            "stars": stars, "crack_time": crack_time_text(bits), "tips": tips}
+    for p in patterns:
+        tips.append(p)
+    return {
+        "length": len(password),
+        "charset_space": charset,
+        "bits": round(bits, 1),
+        "raw_bits": round(raw_bits, 1),
+        "label": label,
+        "stars": stars,
+        "crack_time": crack_time_text(bits),
+        "crack_matrix": crack_time_matrix(bits),
+        "patterns": patterns,
+        "tips": tips,
+    }
+
+
+def format_vault_export(passwords, export_format="bitwarden", name_prefix="Generated Credential"):
+    """Format generated credentials as Bitwarden, 1Password, or KeePass compatible CSV."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    fmt = (export_format or "bitwarden").lower()
+    if fmt == "bitwarden":
+        writer.writerow(["folder", "favorite", "type", "name", "notes", "fields", "reprompt", "login_uri", "login_username", "login_password", "login_totp"])
+        for idx, pw in enumerate(passwords, 1):
+            writer.writerow(["", "", "login", f"{name_prefix} #{idx}", "Generated locally by Secure Password Generator", "", "0", "", "", pw, ""])
+    elif fmt == "1password":
+        writer.writerow(["Title", "Website", "Username", "Password", "Notes"])
+        for idx, pw in enumerate(passwords, 1):
+            writer.writerow([f"{name_prefix} #{idx}", "", "", pw, "Generated locally by Secure Password Generator"])
+    elif fmt == "keepass":
+        writer.writerow(["Account", "Login Name", "Password", "Web Site", "Comments"])
+        for idx, pw in enumerate(passwords, 1):
+            writer.writerow([f"{name_prefix} #{idx}", "", pw, "", "Generated locally by Secure Password Generator"])
+    else:
+        raise ValueError(f"Unsupported export format: {export_format}")
+    return buf.getvalue()
 
 
 def _supports_color():
@@ -246,12 +346,15 @@ def _copy_to_clipboard(text):
 def build_parser():
     p = argparse.ArgumentParser(
         prog="secure_password_generator.py",
-        description="Generate strong random passwords or passphrases, rate their strength and copy them to the clipboard.",
-        epilog="Examples:\n  python secure_password_generator.py\n  python secure_password_generator.py -l 24 -c 5 --copy\n  python secure_password_generator.py --passphrase 6\n  python secure_password_generator.py --profile ad\n  python secure_password_generator.py --check 'MyOldPassword1!'")
-    p.add_argument("-l", "--length", type=int, default=None, help="password length (default 16; 14 for --profile ad, 12 for --profile pin)")
+        description="Generate strong random passwords, EFF passphrases, API keys, UUIDs, and recovery codes; audit strength; and export for password managers.",
+        epilog="Examples:\n  spg\n  spg -l 24 -c 5 --export bitwarden\n  spg --passphrase 6\n  spg --format apikey --prefix sk_prod_\n  spg --check 'MyOldPassword2025!'")
+    p.add_argument("-l", "--length", type=int, default=None, help="password or token length (default 16; 32 for apikey/hex)")
     p.add_argument("--profile", choices=["nist", "ad", "pin"],
-                   help="policy preset: nist (16 chars, all classes), ad (14 chars, all classes), pin (12 chars, lowercase + digits)")
-    p.add_argument("-c", "--count", type=int, default=1, help="how many passwords to generate (default 1)")
+                   help="policy preset: nist (16 chars), ad (14 chars), pin (12 chars)")
+    p.add_argument("--format", choices=["password", "passphrase", "apikey", "uuid4", "hex", "pronounceable", "recovery"],
+                   default=None, help="credential format (default: password, or passphrase when -p is used)")
+    p.add_argument("--prefix", default="sk_live_", help="prefix for --format apikey (default 'sk_live_')")
+    p.add_argument("-c", "--count", type=int, default=1, help="how many credentials to generate (default 1)")
     p.add_argument("--no-uppercase", action="store_true", help="exclude uppercase letters")
     p.add_argument("--no-numbers", action="store_true", help="exclude digits")
     p.add_argument("--no-symbols", action="store_true", help="exclude special characters")
@@ -259,11 +362,13 @@ def build_parser():
     p.add_argument("-p", "--passphrase", nargs="?", type=int, const=5, metavar="WORDS",
                    help="generate a word passphrase instead (default 5 words)")
     p.add_argument("--separator", default="-", help="separator for passphrase mode (default '-')")
-    p.add_argument("--check", metavar="PASSWORD", help="rate the strength of an existing password and exit")
+    p.add_argument("--check", metavar="PASSWORD", help="audit the strength and weak patterns of an existing password")
+    p.add_argument("--export", choices=["bitwarden", "1password", "keepass"],
+                   help="output generated credentials as password-manager CSV")
     p.add_argument("--json", action="store_true", help="print machine-readable JSON")
-    p.add_argument("--copy", action="store_true", help="copy the first generated password to the clipboard")
+    p.add_argument("--copy", action="store_true", help="copy the first generated credential to the clipboard")
     p.add_argument("--no-color", action="store_true", help="disable ANSI colours")
-    p.add_argument("-q", "--quiet", action="store_true", help="print only the password(s)")
+    p.add_argument("-q", "--quiet", action="store_true", help="print only the generated credential(s)")
     return p
 
 
@@ -290,16 +395,19 @@ def main(argv=None):
     if args.check:
         r = rate_password(args.check)
         if args.json:
-            print(json.dumps({"mode": "check", **r}, indent=2)); return 0
+            print(json.dumps({"mode": "check", **r}, indent=2))
+            return 0
         if args.quiet:
-            print(f"{r['label']} ({r['bits']:.0f} bits)"); return 0
-        print(_color("\nPassword strength check", "1;36", color))
-        print(f"  Length     : {r['length']}")
-        print(f"  Entropy    : {r['bits']:.1f} bits")
-        print(f"  Rating     : {_color(r['label'], '32' if r['stars'] >= 4 else ('33' if r['stars'] >= 3 else '31'), color)}  {_bar(r['stars'])}")
-        print(f"  Crack time : ~{r['crack_time']} (offline, 10B guesses/s)")
+            print(f"{r['label']} ({r['bits']:.0f} bits)")
+            return 0
+        print(_color("\nPassword strength audit", "1;36", color))
+        print(f"  Length       : {r['length']}")
+        print(f"  Entropy      : {r['bits']:.1f} bits (raw {r['raw_bits']:.1f})")
+        print(f"  Rating       : {_color(r['label'], '32' if r['stars'] >= 4 else ('33' if r['stars'] >= 3 else '31'), color)}  {_bar(r['stars'])}")
+        print(f"  1 GPU (10B/s): ~{r['crack_matrix']['consumer_gpu']}")
+        print(f"  8x GPU (1T/s): ~{r['crack_matrix']['eight_gpu_rig']}")
         for tip in r["tips"]:
-            print(f"  Tip        : {tip}")
+            print(f"  Tip          : {tip}")
         print()
         return 0
 
@@ -307,10 +415,18 @@ def main(argv=None):
         sys.exit("--count must be at least 1")
 
     outputs = []
-    if args.passphrase is not None:
-        pool_bits = passphrase_entropy_bits(args.passphrase)
+    if args.format in ("apikey", "uuid4", "hex", "pronounceable", "recovery"):
+        mode = args.format
+        tok_len = args.length if args.length is not None else 32
+        pool_bits = 0.0
         for _ in range(args.count):
-            outputs.append(generate_passphrase(args.passphrase, args.separator))
+            val, pool_bits = generate_token(mode, length=tok_len, prefix=args.prefix)
+            outputs.append(val)
+    elif args.passphrase is not None or args.format == "passphrase":
+        words = args.passphrase if args.passphrase is not None else 5
+        pool_bits = passphrase_entropy_bits(words)
+        for _ in range(args.count):
+            outputs.append(generate_passphrase(words, args.separator))
         mode = "passphrase"
     else:
         cfg = resolve_profile(args)
@@ -323,11 +439,24 @@ def main(argv=None):
 
     copied = _copy_to_clipboard(outputs[0]) if args.copy else False
 
+    if args.export:
+        sys.stdout.write(format_vault_export(outputs, args.export))
+        return 0
+
     if args.json:
         label, stars = strength_label(pool_bits)
-        print(json.dumps({"mode": mode, "profile": args.profile, "passwords": outputs, "count": len(outputs),
-                          "bits": round(pool_bits, 1), "label": label, "stars": stars,
-                          "crack_time": crack_time_text(pool_bits), "copied": copied}, indent=2))
+        print(json.dumps({
+            "mode": mode,
+            "profile": args.profile,
+            "passwords": outputs,
+            "count": len(outputs),
+            "bits": round(pool_bits, 1),
+            "label": label,
+            "stars": stars,
+            "crack_time": crack_time_text(pool_bits),
+            "crack_matrix": crack_time_matrix(pool_bits),
+            "copied": copied,
+        }, indent=2))
         return 0
 
     if args.quiet:
@@ -337,16 +466,17 @@ def main(argv=None):
 
     label, stars = strength_label(pool_bits)
     rating_color = "32" if stars >= 4 else ("33" if stars >= 3 else "31")
+    matrix = crack_time_matrix(pool_bits)
     print()
     print(_color("  Secure Password Generator", "1;36", color))
-    print(_color("  " + "─" * 46, "2", color))
+    print(_color("  " + "─" * 48, "2", color))
     for i, o in enumerate(outputs, 1):
-        prefix = f"  {i}. " if len(outputs) > 1 else "  Password   : "
-        print(_color(prefix, "1", color) + _color(o, "1;97", color))
+        prefix_s = f"  {i}. " if len(outputs) > 1 else "  Credential : "
+        print(_color(prefix_s, "1", color) + _color(o, "1;97", color))
     print(f"  Strength   : {_color(label, rating_color, color)}  {_bar(stars)}  ({pool_bits:.0f} bits)")
-    print(f"  Crack time : ~{crack_time_text(pool_bits)}  (offline attack at 10 billion guesses/second)")
+    print(f"  Crack (GPU): ~{matrix['consumer_gpu']} (10B/s) | ~{matrix['eight_gpu_rig']} (8x RTX 4090)")
     if args.copy:
-        print(_color("  Copied the first password to the clipboard ✓" if copied else "  Clipboard not available on this system", "32" if copied else "33", color))
+        print(_color("  Copied the first credential to clipboard ✓" if copied else "  Clipboard not available on this system", "32" if copied else "33", color))
     print()
     return 0
 
