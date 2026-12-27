@@ -36,7 +36,16 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ## Requirements
 
-- Python 3.6 or newer
+- Python 3.9 or newer (standard library only)
+
+## Install (optional)
+
+```bash
+pip install .
+spg --length 24
+```
+
+You can also run the single-file script directly without installing:
 
 ## Usage
 
