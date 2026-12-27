@@ -10,13 +10,15 @@ Project page: [www.shenouda.nl/secure-password-generator](https://www.shenouda.n
 
 **Web app (PWA):** https://joe-shenouda.github.io/Secure-Password-Generator/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
 
+![Secure Password & Credential Lab web app: Keys & Tokens tab with a generated API key and the 4-tier crack-time matrix](web-app.png)
+
 A lightweight, single-file, dependency-free Python toolkit that generates strong random passwords with Python's built-in `secrets` module, rates password strength and can copy results to your clipboard.
 
 Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
-![Secure Password Generator running in a terminal](screenshot.png)
+![Secure Password Generator CLI: password strength audit with pattern tips, an API key and a recovery code](screenshot.png)
 
-![Terminal demo: python secure_password_generator.py --profile nist](terminal-demo.gif)
+![Terminal demo: auditing P@ssw0rd2024, an API key, a recovery code and a 20-character password](terminal-demo.gif)
 
 ## Features
 
