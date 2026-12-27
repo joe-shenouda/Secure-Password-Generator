@@ -116,5 +116,20 @@ class CliTests(unittest.TestCase):
         self.assertEqual(data["mode"], "check")
 
 
+class PackagingTests(unittest.TestCase):
+    def test_pyproject_defines_spg_entrypoint(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        pyproject = os.path.join(root, "pyproject.toml")
+        self.assertTrue(os.path.isfile(pyproject))
+        content = open(pyproject, encoding="utf-8").read()
+        self.assertIn('spg = "secure_password_generator:main"', content)
+        if sys.version_info >= (3, 11):
+            import tomllib
+            parsed = tomllib.loads(content)
+            self.assertEqual(parsed["project"]["scripts"]["spg"], "secure_password_generator:main")
+            self.assertEqual(parsed["project"]["dependencies"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
+

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secure-password-generator"
+version = "1.2.0"
+description = "Dependency-free cryptographic password and EFF Diceware passphrase generator CLI, GUI, and offline PWA."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [
+  { name = "Joe Shenouda", email = "info@shenouda.nl" },
+]
+keywords = ["password", "passphrase", "diceware", "eff", "security", "cli"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security :: Cryptography",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://www.shenouda.nl/secure-password-generator/"
+Repository = "https://github.com/joe-shenouda/Secure-Password-Generator"
+
+[project.scripts]
+spg = "secure_password_generator:main"
+
+[tool.setuptools]
+py-modules = ["secure_password_generator", "eff_large_wordlist", "password_gui"]
