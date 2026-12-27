@@ -223,15 +223,36 @@ test('web/app.js HIBP check uses k-anonymity (5-char SHA-1 prefix only) and pars
   assert.match(elements['breach-result'].textContent, /Breach check failed/)
 })
 
-test('web/app.js health checker rates weak and strong passwords with tips', async () => {
+test('web/app.js health checker rates weak, l33t/year patterns, and strong passwords', async () => {
   const { elements } = bootWebApp()
   elements['health-input'].value = 'password'
   await elements['health-btn'].dispatch('click')
   assert.match(elements['health-result'].textContent, /^Weak -/)
   assert.match(elements['health-result'].textContent, /avoid common words/)
 
+  elements['health-input'].value = 'P@ssw0rd2025!!!'
+  await elements['health-btn'].dispatch('click')
+  assert.match(elements['health-result'].textContent, /avoid calendar years/)
+  assert.match(elements['health-result'].textContent, /avoid 3\+ repeated characters/)
+
   elements['health-input'].value = 'Tr0ub4dor&3!XyZ#92qW'
   await elements['health-btn'].dispatch('click')
   assert.match(elements['health-result'].textContent, /^Very strong -/)
   assert.match(elements['health-result'].textContent, /Looks solid\./)
+})
+
+test('web/app.js generates API keys, UUIDv4, recovery codes, and exports vault CSVs', () => {
+  const { sandbox } = bootWebApp()
+  assert.ok(sandbox.SPG_WEB)
+
+  const bwCsv = sandbox.SPG_WEB.formatVaultCsv(['Secret"1', 'Secret,2'], 'bitwarden')
+  assert.ok(bwCsv.startsWith('folder,favorite,type,name'))
+  assert.ok(bwCsv.includes('"Secret""1"'))
+  assert.ok(bwCsv.includes('"Secret,2"'))
+
+  const opCsv = sandbox.SPG_WEB.formatVaultCsv(['PassA'], '1password')
+  assert.ok(opCsv.startsWith('Title,Website,Username,Password,Notes'))
+
+  const kpCsv = sandbox.SPG_WEB.formatVaultCsv(['PassB'], 'keepass')
+  assert.ok(kpCsv.startsWith('Account,Login Name,Password,Web Site,Comments'))
 })

@@ -3,29 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Secure Password Generator - Web</title>
-  <meta name="description" content="Generate strong passwords and passphrases in your browser with WebCrypto. Works offline, zero dependencies, optional k-anonymity breach check." />
+  <title>Secure Password Generator — Zero-Knowledge Credential & Audit Lab</title>
+  <meta name="description" content="Generate cryptographic passwords, EFF Diceware passphrases, API keys, pronounceable codes, and UUIDs locally with WebCrypto. Includes 4-tier crack-time simulator, HIBP k-anonymity breach check, pattern auditor, and Bitwarden/1Password/KeePass CSV export." />
   <meta name="theme-color" content="#0b1220" />
   <link rel="canonical" href="https://joe-shenouda.github.io/Secure-Password-Generator/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Secure Password Generator - Web" />
-  <meta property="og:description" content="Strong passwords and EFF passphrases generated locally with WebCrypto. Optional HIBP k-anonymity breach check." />
+  <meta property="og:title" content="Secure Password Generator — Credential & Breach Audit Lab" />
+  <meta property="og:description" content="Zero-knowledge WebCrypto passwords, EFF passphrases, API tokens, 4-tier crack-time matrix, HIBP k-anonymity check, and vault CSV export." />
   <meta property="og:url" content="https://joe-shenouda.github.io/Secure-Password-Generator/" />
   <meta property="og:image" content="https://raw.githubusercontent.com/joe-shenouda/Secure-Password-Generator/main/social-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="stylesheet" href="./style.css" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; worker-src 'self' blob:; media-src 'self' blob: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'" />
-<meta name="referrer" content="strict-origin-when-cross-origin" />
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Secure Password Generator", "applicationCategory": "SecurityApplication", "operatingSystem": "Any (web browser)", "url": "https://joe-shenouda.github.io/Secure-Password-Generator/", "description": "Generate strong passwords and EFF passphrases locally with WebCrypto and an optional HIBP k-anonymity check.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Joe Shenouda", "url": "https://joe-shenouda.github.io/"}}</script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; worker-src 'self' blob:; media-src 'self' blob: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Secure Password Generator", "applicationCategory": "SecurityApplication", "operatingSystem": "Any (web browser)", "url": "https://joe-shenouda.github.io/Secure-Password-Generator/", "description": "Zero-knowledge WebCrypto password, passphrase, and API-key generator with 4-tier crack-time simulator, HIBP k-anonymity breach check, and Bitwarden/1Password/KeePass CSV export.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Joe Shenouda", "url": "https://joe-shenouda.github.io/"}}</script>
 </head>
 <body>
   <main class="wrap">
     <header>
-      <p class="eyebrow">WebCrypto &middot; offline &middot; zero dependencies</p>
-      <h1>Secure Password Generator</h1>
-      <p class="lede">Generate strong random passwords or EFF Diceware passphrases in your browser. Nothing is sent anywhere unless you enable the optional breach check.</p>
+      <p class="eyebrow">WebCrypto &middot; Zero-Knowledge &middot; 100% Offline Ready</p>
+      <h1>Secure Password &amp; Credential Lab</h1>
+      <p class="lede">Generate cryptographic passwords, EFF Diceware passphrases, API keys, pronounceable codes, and recovery tokens locally in your browser. Export bulk vaults for Bitwarden, 1Password, or KeePass.</p>
     </header>
 
     <section class="card" aria-label="Generator">
@@ -33,6 +33,7 @@
         <div class="tabs" role="tablist" aria-label="Mode">
           <button type="button" class="tab active" id="tab-password" role="tab" aria-selected="true">Password</button>
           <button type="button" class="tab" id="tab-passphrase" role="tab" aria-selected="false">Passphrase</button>
+          <button type="button" class="tab" id="tab-token" role="tab" aria-selected="false">Keys &amp; Tokens</button>
         </div>
         <div class="profiles" aria-label="Policy profiles">
           <button type="button" class="chip" data-profile="nist">NIST</button>
@@ -50,7 +51,7 @@
           <label><input type="checkbox" id="opt-upper" checked /> uppercase</label>
           <label><input type="checkbox" id="opt-numbers" checked /> numbers</label>
           <label><input type="checkbox" id="opt-symbols" checked /> symbols</label>
-          <label><input type="checkbox" id="opt-ambiguous" /> avoid look-alikes (Il1O0)</label>
+          <label><input type="checkbox" id="opt-ambiguous" /> allow look-alikes (Il1O0)</label>
         </div>
       </div>
 
@@ -67,6 +68,23 @@
         </div>
       </div>
 
+      <div id="token-options" class="options" hidden>
+        <div class="row">
+          <label>Format
+            <select id="token-format">
+              <option value="apikey">API Key (sk_live_...)</option>
+              <option value="pronounceable">Pronounceable (CVCV blocks)</option>
+              <option value="recovery">Recovery Code (XXXX-XXXX-XXXX-XXXX)</option>
+              <option value="uuid4">UUID v4 (RFC 4122)</option>
+              <option value="hex">256-bit Hex Secret (.env / JWT)</option>
+            </select>
+          </label>
+          <label>API Prefix
+            <input type="text" id="token-prefix" value="sk_live_" maxlength="20" style="width:120px" />
+          </label>
+        </div>
+      </div>
+
       <div class="row actions">
         <button type="button" id="generate" class="primary">Generate</button>
         <button type="button" id="copy" class="ghost">Copy</button>
@@ -78,18 +96,41 @@
         <div class="meter-meta"><span id="entropy">-</span><span id="rating">-</span><span id="crack">-</span></div>
       </div>
 
+      <div id="crack-matrix" class="matrix-grid" aria-label="4-tier attacker crack-time simulator">
+        <div class="matrix-cell"><span>Online (100/s)</span><strong id="mx-online">-</strong></div>
+        <div class="matrix-cell"><span>1× GPU (10B/s)</span><strong id="mx-gpu">-</strong></div>
+        <div class="matrix-cell"><span>8× RTX 4090 (1T/s)</span><strong id="mx-rig">-</strong></div>
+        <div class="matrix-cell"><span>Cluster (100T/s)</span><strong id="mx-cluster">-</strong></div>
+      </div>
+
       <div class="breach">
-        <label class="inline"><input type="checkbox" id="breach-toggle" /> Check this password against Have I Been Pwned (k-anonymity: only a 5-character SHA-1 prefix leaves your browser)</label>
+        <label class="inline"><input type="checkbox" id="breach-toggle" /> Check against Have I Been Pwned (k-anonymity: only 5-char SHA-1 prefix leaves your browser)</label>
         <button type="button" id="breach-check" class="ghost" disabled>Check breach</button>
         <p id="breach-result" class="muted" role="status">Breach check is off.</p>
       </div>
     </section>
 
-    <section class="card" aria-label="Check an existing password">
-      <h2>Rate an existing password</h2>
+    <section class="card" aria-label="Bulk Vault Batch Generator">
+      <h2>Bulk Credential Batch &amp; Password-Manager Export</h2>
       <div class="row">
-        <input type="password" id="health-input" placeholder="Type or paste a password to rate it (stays in this tab)" autocomplete="off" />
-        <button type="button" id="health-btn" class="ghost">Rate</button>
+        <label>Count
+          <select id="batch-count"><option value="5">5</option><option value="10" selected>10</option><option value="25">25</option></select>
+        </label>
+        <button type="button" id="batch-generate" class="ghost">Generate Batch</button>
+        <button type="button" id="export-bitwarden" class="ghost">Bitwarden CSV</button>
+        <button type="button" id="export-1password" class="ghost">1Password CSV</button>
+        <button type="button" id="export-keepass" class="ghost">KeePass CSV</button>
+        <button type="button" id="export-json" class="ghost">JSON</button>
+      </div>
+      <pre id="batch-output" class="batch-box" hidden></pre>
+    </section>
+
+    <section class="card" aria-label="Audit an existing password">
+      <h2>Deep Password &amp; Pattern Auditor</h2>
+      <div class="row">
+        <input type="password" id="health-input" placeholder="Type or paste a password to audit (never leaves this tab)" autocomplete="off" />
+        <button type="button" id="health-btn" class="ghost">Audit</button>
+        <button type="button" id="health-breach-btn" class="ghost">HIBP Check</button>
       </div>
       <p id="health-result" class="muted" role="status">Nothing typed yet.</p>
     </section>

@@ -20,18 +20,13 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 
 ## Features
 
-- **Strong by construction:** uses `secrets.choice` / `secrets.SystemRandom` instead of the `random` module.
-- **Guaranteed character classes:** every enabled class (lowercase, uppercase, digits, symbols) appears at least once in the password.
-- **Strength meter:** shows entropy in bits, a 5-dot rating and an estimated offline crack time (10 billion guesses/second).
-- **Passphrase mode:** builds memorable passphrases from the EFF large Diceware wordlist (7,776 words, ~12.9 bits per word) with an optional number, so 6 words + number land around 84 bits.
-- **Password health check:** rate an existing password with `--check` and get improvement tips.
-- **Batch generation**, `--json` output and `--copy` to the clipboard (Windows, macOS, Linux).
-- **`--no-ambiguous`** removes look-alike characters such as `I`, `l`, `1`, `O`, `0`.
-- **Policy profiles:** `--profile nist`, `--profile ad` and `--profile pin` set a sensible length and character-class policy in one flag.
-- **Desktop GUI:** `password_gui.py` wraps the same library in a small tkinter window (standard library only).
-- **Tested:** unit tests and a CI workflow run on every push.
-- **Importable API:** `generate_secure_password()` keeps its original four arguments.
-- **Zero dependencies:** Python standard library only.
+- **Strong by construction:** uses `secrets.choice` / `secrets.SystemRandom` (Python) and `crypto.getRandomValues` (WebCrypto PWA).
+- **Multiple Credential Formats:** standard random passwords, **EFF large Diceware passphrases** (7,776 words), **API Keys** (`--format apikey --prefix sk_prod_`), **Pronounceable CVCV passwords**, **Crockford Base32 Recovery Codes** (`XXXX-XXXX-XXXX-XXXX`), **UUIDv4**, and **256-bit Hex Secrets** for `.env` / JWTs.
+- **4-Tier Crack-Time Threat Matrix:** compares estimated offline crack times across Online Rate-Limited (100/s), 1× GPU (10B/s), 8× RTX 4090 Rig (1T/s), and Cluster (100T/s).
+- **Deep Password & Pattern Auditor (`--check` & Web PWA):** detects keyboard walks, l33t-speak dictionary words (`P@ssw0rd`), repeated character runs, and calendar years with entropy penalties — plus opt-in **HIBP k-anonymity breach checking** (only a 5-char SHA-1 prefix leaves the browser).
+- **Bulk Vault Manager Exports:** generate batches and export directly to **Bitwarden CSV**, **1Password CSV**, **KeePass CSV**, or **JSON** (`--export bitwarden|1password|keepass` or 1-click in the Web PWA).
+- **Policy profiles & Desktop GUI:** `--profile nist|ad|pin`, `--no-ambiguous`, `--copy`, `--json`, `spg` console entrypoint (`pip install .`), and `password_gui.py`.
+- **Zero dependencies:** Python standard library only; 100% offline WebCrypto PWA.
 
 ## Requirements
 
