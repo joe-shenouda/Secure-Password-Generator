@@ -1,0 +1,64 @@
+name: Build Windows Exe
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build the exe for (e.g. 2.2)"
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-exe-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller and Pillow
+        shell: pwsh
+        run: python -m pip install --upgrade pip pyinstaller pillow
+
+      - name: Build standalone GUI exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -c "from PIL import Image; im=Image.open('web/icons/icon-512.png'); im.save('app.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "Secure-Password-Generator" --icon app.ico password_gui.py
+          Get-Item .\dist\Secure-Password-Generator.exe | Select-Object FullName, Length | Format-List
+
+      - name: Smoke-test GUI exe startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath .\dist\Secure-Password-Generator.exe -PassThru
+          Start-Sleep -Seconds 6
+          if ($p.HasExited) { throw "GUI exe exited early with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Write-Host "GUI exe started and stayed alive for 6 seconds"
+
+      - name: Compute checksum and attach to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $hash = (Get-FileHash .\dist\Secure-Password-Generator.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Secure-Password-Generator.exe" | Set-Content -Encoding ascii .\dist\SHA256SUMS.txt
+          gh release upload $env:TAG .\dist\Secure-Password-Generator.exe .\dist\SHA256SUMS.txt --clobber
