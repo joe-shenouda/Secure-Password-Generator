@@ -1,0 +1,6 @@
+desktop-dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+src-tauri/Cargo.lock
+dist-desktop/

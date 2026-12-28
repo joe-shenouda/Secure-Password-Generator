@@ -10,7 +10,7 @@ Project page: [www.shenouda.nl/secure-password-generator](https://www.shenouda.n
 
 **Web app (PWA):** https://www.shenouda.nl/secure-password-generator/lab/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
 
-**Windows desktop exe:** download `Secure-Password-Generator.exe` from the [latest release](https://github.com/joe-shenouda/Secure-Password-Generator/releases/latest) - a standalone Tkinter GUI built from `password_gui.py` with no Python install needed. Verify its SHA-256 against `SHA256SUMS.txt`. Builds are unsigned while code-signing certificate secrets are not configured, so Windows SmartScreen may show an "Unknown publisher" warning. It works fully offline.
+**Windows desktop app:** download `Secure-Password-Generator.exe` (portable) or `Secure-Password-Generator-Setup-2.2.exe` (installer) from the [latest release](https://github.com/joe-shenouda/Secure-Password-Generator/releases/latest) - a full offline desktop app packaged with Tauri from the same `web/` Credential & Audit Lab, so it has Password, Passphrase and Keys & Tokens modes, NIST/AD/PIN profiles, the 4-tier crack-time matrix, opt-in HIBP k-anonymity breach check, deep password auditor, and bulk Bitwarden/1Password/KeePass/JSON exports with no browser or Python install needed. Verify SHA-256 against `SHA256SUMS.txt`. Builds are unsigned while code-signing certificate secrets are not configured, so Windows SmartScreen may show an "Unknown publisher" warning. It works fully offline; the HIBP check is opt-in and sends only a 5-character SHA-1 hash prefix.
 
 ![Secure Password & Credential Lab web app: Keys & Tokens tab with a generated API key and the 4-tier crack-time matrix](web-app.png)
 
@@ -29,19 +29,19 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 - **4-Tier Crack-Time Threat Matrix:** compares estimated offline crack times across Online Rate-Limited (100/s), 1× GPU (10B/s), 8× RTX 4090 Rig (1T/s), and Cluster (100T/s).
 - **Deep Password & Pattern Auditor (`--check` & Web PWA):** detects keyboard walks, l33t-speak dictionary words (`P@ssw0rd`), repeated character runs, and calendar years with entropy penalties — plus opt-in **HIBP k-anonymity breach checking** (only a 5-char SHA-1 prefix leaves the browser).
 - **Bulk Vault Manager Exports:** generate batches and export directly to **Bitwarden CSV**, **1Password CSV**, **KeePass CSV**, or **JSON** (`--export bitwarden|1password|keepass` or 1-click in the Web PWA).
-- **Policy profiles & Desktop GUI:** `--profile nist|ad|pin`, `--no-ambiguous`, `--copy`, `--json`, `spg` console entrypoint (`pip install .`), and `password_gui.py` (also shipped as the standalone Windows `Secure-Password-Generator.exe` release asset).
+- **Policy profiles & desktop app:** `--profile nist|ad|pin`, `--no-ambiguous`, `--copy`, `--json`, `spg` console entrypoint (`pip install .`), and the full Windows desktop app built with Tauri from the same `web/` Credential & Audit Lab (portable exe and installer release assets). The lightweight Tkinter `password_gui.py` remains available from source.
 - **Zero dependencies:** Python standard library only; 100% offline WebCrypto PWA.
 
 ## Requirements
 
-- **Windows desktop exe:** none (standalone executable; Windows 10/11).
+- **Windows desktop app:** none (standalone executable; Windows 10/11 with WebView2).
 - **Python CLI / GUI from source:** Python 3.9 or newer (standard library only).
 
-## Windows desktop exe (no Python required)
+## Windows desktop app (no Python required)
 
-1. Download `Secure-Password-Generator.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/joe-shenouda/Secure-Password-Generator/releases/latest).
-2. Verify the SHA-256: `(Get-FileHash .\Secure-Password-Generator.exe -Algorithm SHA256).Hash.ToLower()` must match `SHA256SUMS.txt`.
-3. Double-click the exe to open the offline GUI (length, count, character classes, ambiguous toggle, passphrase mode, Generate, Copy first and Clear).
+1. Download `Secure-Password-Generator.exe` (portable) or `Secure-Password-Generator-Setup-2.2.exe` (installer), plus `SHA256SUMS.txt`, from the [latest release](https://github.com/joe-shenouda/Secure-Password-Generator/releases/latest).
+2. Verify the SHA-256 of the downloaded exe(s): `(Get-FileHash .\Secure-Password-Generator.exe -Algorithm SHA256).Hash.ToLower()` (and the setup exe if used) must match `SHA256SUMS.txt`.
+3. Run the portable exe or the installer to open the offline Credential & Audit Lab desktop app: Password, Passphrase and Keys & Tokens modes, NIST/AD/PIN profiles, the 4-tier crack-time matrix, opt-in HIBP k-anonymity check, deep password auditor, and bulk Bitwarden/1Password/KeePass/JSON exports.
 
 ## Install (optional)
 
@@ -107,9 +107,9 @@ Example output:
 | `--no-color` | Disable ANSI colours |
 | `-q, --quiet` | Print only the password(s) |
 
-## Desktop GUI
+## Lightweight Tkinter GUI (source)  
 
-No terminal needed:
+The release desktop app is the full Credential & Audit Lab built from `web/` with Tauri. For a minimal GUI straight from source (no browser needed), run the Tkinter script:
 
 ```bash
 python password_gui.py

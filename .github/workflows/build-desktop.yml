@@ -1,0 +1,84 @@
+name: Build Windows Desktop App
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the desktop build to (e.g. 2.2)"
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Stage desktop assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path .\desktop\desktop-dist) { Remove-Item .\desktop\desktop-dist -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path .\desktop\desktop-dist | Out-Null
+          Copy-Item -Path .\web\* -Destination .\desktop\desktop-dist -Recurse -Force
+          if (-not (Test-Path .\desktop\desktop-dist\index.html)) { throw 'web index.html missing from desktop-dist' }
+
+      - name: Install Tauri CLI
+        shell: pwsh
+        run: npm install --global @tauri-apps/cli@^2
+
+      - name: Build Tauri desktop app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location .\desktop
+          try {
+            tauri icon icon.png
+            if ($LASTEXITCODE -ne 0) { throw "tauri icon failed ($LASTEXITCODE)" }
+            tauri build --ci
+            if ($LASTEXITCODE -ne 0) { throw "tauri build failed ($LASTEXITCODE)" }
+          } finally { Pop-Location }
+          if (-not (Test-Path '.\desktop\src-tauri\target\release\secure-password-generator-desktop.exe')) { throw 'portable exe missing' }
+          Get-ChildItem .\desktop\src-tauri\target\release\bundle\nsis -Filter '*-setup.exe' | Select-Object FullName, Length | Format-List
+
+      - name: Smoke-test portable desktop exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path (Get-Location) 'desktop\src-tauri\target\release\secure-password-generator-desktop.exe'
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 6
+          if ($p.HasExited) { throw "desktop exe exited early with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Write-Host 'Desktop exe started and stayed alive for 6 seconds'
+
+      - name: Attach desktop build to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:TAG.TrimStart('v')
+          New-Item -ItemType Directory -Force -Path .\dist-desktop | Out-Null
+          $portable = '.\desktop\src-tauri\target\release\secure-password-generator-desktop.exe'
+          $setup = Get-ChildItem .\desktop\src-tauri\target\release\bundle\nsis -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'NSIS setup exe not found' }
+          $portableOut = '.\dist-desktop\Secure-Password-Generator.exe'
+          $setupOut = ".\dist-desktop\Secure-Password-Generator-Setup-$ver.exe"
+          Copy-Item $portable $portableOut -Force
+          Copy-Item $setup.FullName $setupOut -Force
+          $h1 = (Get-FileHash $portableOut -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash $setupOut -Algorithm SHA256).Hash.ToLower()
+          @("$h1  Secure-Password-Generator.exe", "$h2  Secure-Password-Generator-Setup-$ver.exe") | Set-Content -Encoding ascii .\dist-desktop\SHA256SUMS.txt
+          gh release upload $env:TAG $portableOut $setupOut .\dist-desktop\SHA256SUMS.txt --clobber
