@@ -5,10 +5,10 @@ Project page: [www.shenouda.nl/secure-password-generator](https://www.shenouda.n
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-Secure-Password-Generator.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/Secure-Password-Generator)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/joe-shenouda/Secure-Password-Generator/actions/workflows/tests.yml)
-[![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Secure-Password-Generator/)
+[![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://www.shenouda.nl/secure-password-generator/lab/)
 [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-blue)](https://www.paypal.com/donate/?business=P9L4Y9YQYEW3Y&no_recurring=0&currency_code=EUR)
 
-**Web app (PWA):** https://joe-shenouda.github.io/Secure-Password-Generator/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
+**Web app (PWA):** https://www.shenouda.nl/secure-password-generator/lab/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
 
 ![Secure Password & Credential Lab web app: Keys & Tokens tab with a generated API key and the 4-tier crack-time matrix](web-app.png)
 
