@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "secure-password-generator"
-version = "1.2.0"
+version = "2.2.0"
 description = "Dependency-free cryptographic password and EFF Diceware passphrase generator CLI, GUI, and offline PWA."
 readme = "README.md"
 license = { text = "MIT" }
