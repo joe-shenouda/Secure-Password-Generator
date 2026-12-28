@@ -10,6 +10,8 @@ Project page: [www.shenouda.nl/secure-password-generator](https://www.shenouda.n
 
 **Web app (PWA):** https://www.shenouda.nl/secure-password-generator/lab/ - generates passwords and EFF passphrases locally with WebCrypto, works offline, and offers an opt-in Have I Been Pwned k-anonymity check (only a 5-character SHA-1 prefix leaves the browser). Source in web/.
 
+**Windows desktop exe:** download `Secure-Password-Generator.exe` from the [latest release](https://github.com/joe-shenouda/Secure-Password-Generator/releases/latest) - a standalone Tkinter GUI built from `password_gui.py` with no Python install needed. Verify its SHA-256 against `SHA256SUMS.txt`. Builds are unsigned while code-signing certificate secrets are not configured, so Windows SmartScreen may show an "Unknown publisher" warning. It works fully offline.
+
 ![Secure Password & Credential Lab web app: Keys & Tokens tab with a generated API key and the 4-tier crack-time matrix](web-app.png)
 
 A lightweight, single-file, dependency-free Python toolkit that generates strong random passwords with Python's built-in `secrets` module, rates password strength and can copy results to your clipboard.
@@ -27,12 +29,19 @@ Created by Joe Shenouda ([www.shenouda.nl](https://www.shenouda.nl))
 - **4-Tier Crack-Time Threat Matrix:** compares estimated offline crack times across Online Rate-Limited (100/s), 1× GPU (10B/s), 8× RTX 4090 Rig (1T/s), and Cluster (100T/s).
 - **Deep Password & Pattern Auditor (`--check` & Web PWA):** detects keyboard walks, l33t-speak dictionary words (`P@ssw0rd`), repeated character runs, and calendar years with entropy penalties — plus opt-in **HIBP k-anonymity breach checking** (only a 5-char SHA-1 prefix leaves the browser).
 - **Bulk Vault Manager Exports:** generate batches and export directly to **Bitwarden CSV**, **1Password CSV**, **KeePass CSV**, or **JSON** (`--export bitwarden|1password|keepass` or 1-click in the Web PWA).
-- **Policy profiles & Desktop GUI:** `--profile nist|ad|pin`, `--no-ambiguous`, `--copy`, `--json`, `spg` console entrypoint (`pip install .`), and `password_gui.py`.
+- **Policy profiles & Desktop GUI:** `--profile nist|ad|pin`, `--no-ambiguous`, `--copy`, `--json`, `spg` console entrypoint (`pip install .`), and `password_gui.py` (also shipped as the standalone Windows `Secure-Password-Generator.exe` release asset).
 - **Zero dependencies:** Python standard library only; 100% offline WebCrypto PWA.
 
 ## Requirements
 
-- Python 3.9 or newer (standard library only)
+- **Windows desktop exe:** none (standalone executable; Windows 10/11).
+- **Python CLI / GUI from source:** Python 3.9 or newer (standard library only).
+
+## Windows desktop exe (no Python required)
+
+1. Download `Secure-Password-Generator.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/joe-shenouda/Secure-Password-Generator/releases/latest).
+2. Verify the SHA-256: `(Get-FileHash .\Secure-Password-Generator.exe -Algorithm SHA256).Hash.ToLower()` must match `SHA256SUMS.txt`.
+3. Double-click the exe to open the offline GUI (length, count, character classes, ambiguous toggle, passphrase mode, Generate, Copy first and Clear).
 
 ## Install (optional)
 
